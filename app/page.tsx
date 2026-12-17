@@ -19,7 +19,7 @@ function eventStatus(value: unknown) {
 async function saveEventFilters(form: FormData) {
   "use server";
 
-  const pet = getPets().find(({ id }) => id === form.get("pet"));
+  const pet = (await getPets()).find(({ id }) => id === form.get("pet"));
   const filters = await cookies();
   const options = { httpOnly: true, sameSite: "lax", maxAge: 31_536_000 } as const;
   filters.set("event-pet", pet?.id ?? "", options);
@@ -29,7 +29,7 @@ async function saveEventFilters(form: FormData) {
 
 export default async function Home() {
   const filters = await cookies();
-  const pets = getPets();
+  const pets = await getPets();
   const selectedPet = pets.find(({ id }) => id === filters.get("event-pet")?.value);
   const status = eventStatus(filters.get("event-status")?.value);
   return (

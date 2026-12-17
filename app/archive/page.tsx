@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireOwner } from "@/app/auth";
 import { db } from "@/app/db";
 import {
   deleteArchivedEntry,
@@ -51,11 +52,13 @@ function DeleteConfirmation({
 }
 
 export default async function ArchivePage({ searchParams }: PageProps<"/archive">) {
+  const owner = await requireOwner();
   const query = await searchParams;
-  const database = db();
-  const petOptions = database
-    .prepare("SELECT id, name, archived FROM pets ORDER BY name, id")
-    .all() as Pet[];
+  const database = await db();
+  const petOptions = await database.all<Pet>(
+    "SELECT id, name, archived FROM pets WHERE owner_email=? ORDER BY name, id",
+    owner,
+  );
   const kind = kinds.find(({ value }) => value === query.kind)?.value ?? "";
   const petId = petOptions.find(({ id }) => id === query.pet)?.id ?? null;
   const pets =
@@ -64,21 +67,21 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
       : [];
   const plans =
     !kind || kind === "plans"
-      ? (database.prepare(`
+      ? await database.all<ArchivedPlan>(`
         SELECT plan.id, plan.pet_id, plan.task, pet.name
         FROM plans plan JOIN pets pet ON pet.id = plan.pet_id
-        WHERE plan.archived = 1 AND (? IS NULL OR pet.id = ?)
+        WHERE pet.owner_email=? AND plan.archived = 1 AND (? IS NULL OR pet.id = ?)
         ORDER BY pet.name, plan.task, plan.id
-      `).all(petId, petId) as ArchivedPlan[])
+      `, owner, petId, petId)
       : [];
   const entries =
     !kind || kind === "journal"
-      ? (database.prepare(`
+      ? await database.all<ArchivedEntry>(`
         SELECT entry.id, entry.pet_id, entry.entry, entry.created_at, pet.name
         FROM journal entry JOIN pets pet ON pet.id = entry.pet_id
-        WHERE entry.archived = 1 AND (? IS NULL OR pet.id = ?)
+        WHERE pet.owner_email=? AND entry.archived = 1 AND (? IS NULL OR pet.id = ?)
         ORDER BY entry.id DESC
-      `).all(petId, petId) as ArchivedEntry[])
+      `, owner, petId, petId)
       : [];
 
   return (

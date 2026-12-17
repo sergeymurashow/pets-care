@@ -16,7 +16,7 @@ export default async function Profile({
       : from === "upcoming"
         ? { href: "/upcoming", label: "Ближайшие события" }
         : { href: "/pets", label: "Питомцы" };
-  const pet = getPet(petId);
+  const pet = await getPet(petId);
   return (
     <>
       <Link className="back" href={back.href}>

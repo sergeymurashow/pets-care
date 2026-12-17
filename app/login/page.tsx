@@ -1,18 +1,37 @@
 import Link from "next/link";
-export default function Login() {
+import { authMode, currentOwner } from "../auth";
+
+export default async function Login({ searchParams }: PageProps<"/login">) {
+  const mode = authMode();
+  const owner = await currentOwner();
+  const { status } = await searchParams;
+
   return (
     <>
-      <Link className="back" href="/">
-        ← Главная
-      </Link>
-      <h1>Вход</h1>
-      <article>
-        Общий гостевой профиль. Все, у кого есть доступ к приложению, могут
-        читать и изменять записи.
-        <Link className="primary" href="/">
-          Войти как гость
-        </Link>
-      </article>
+      <h1>{owner && mode === "email" ? "Аккаунт" : "Вход"}</h1>
+      {mode === "local" ? (
+        <article>
+          <p>PetsCare работает с локальными данными.</p>
+          <Link className="primary" href="/">На главную</Link>
+        </article>
+      ) : mode === "unavailable" ? (
+        <article><p role="alert">Вход пока недоступен.</p></article>
+      ) : owner ? (
+        <form method="post" action="/auth/logout">
+          <p>{owner}</p>
+          <button className="primary">Выйти</button>
+        </form>
+      ) : (
+        <form className="editor" method="post" action="/auth/request">
+          {status === "sent" && <p role="status">Если адрес допущен к тестированию, получите письмо со ссылкой для входа.</p>}
+          {status === "invalid" && <p role="alert">Ссылка недействительна или уже использована. Запросите новую.</p>}
+          <label>
+            Электронная почта
+            <input type="email" name="email" autoComplete="email" maxLength={254} required />
+          </label>
+          <button className="primary">Получить ссылку для входа</button>
+        </form>
+      )}
     </>
   );
 }

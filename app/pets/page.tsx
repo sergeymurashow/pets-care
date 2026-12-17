@@ -6,7 +6,7 @@ import { getPets } from "@/app/data";
 
 export default async function Pets() {
   await connection();
-  const pets = getPets();
+  const pets = await getPets();
   return (
     <>
       <Link className="back" href="/">

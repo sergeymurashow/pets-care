@@ -4,7 +4,8 @@ import { planTypes } from "./schedule";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { getPet } from "./data";
+import { requireOwner } from "./auth";
+import { selectPet } from "./data";
 import { db } from "./db";
 
 const units = ["once", "day", "week", "month", "year"];
@@ -34,13 +35,14 @@ export type PlanFormState = {
   values?: Partial<Record<(typeof fields)[number], string>>;
 };
 
-export async function savePlan(
+async function updatePlan(
+  tx: Pick<Awaited<ReturnType<typeof db>>, "all" | "get" | "run">,
+  owner: string,
   petId: string,
   planId: string | null,
-  _: PlanFormState,
   form: FormData,
-): Promise<PlanFormState> {
-  const pet = getPet(petId);
+): Promise<PlanFormState | undefined> {
+  const pet = await selectPet(tx, owner, petId);
   const current = pet.plans.find((p) => p.planId === planId);
   if (planId !== null && !current) notFound();
   const values = Object.fromEntries(
@@ -76,7 +78,7 @@ export async function savePlan(
   if (
     parentId &&
     planId &&
-    db().prepare("SELECT 1 FROM plans WHERE parent_id=?").get(planId)
+    await tx.get("SELECT 1 FROM plans WHERE parent_id=? AND pet_id=?", planId, pet.id)
   )
     return invalid(
       "От этого плана зависят другие действия. Сначала измените их привязку.",
@@ -132,7 +134,6 @@ export async function savePlan(
     .sort((a, b) => a.time.localeCompare(b.time));
   if (new Set(slots.map((s) => s.id)).size !== slots.length)
     return invalid("Обновите форму.");
-  const database = db();
   const schedule = {
     start: parent?.start ?? start,
     unit: parent?.unit ?? unit,
@@ -154,43 +155,39 @@ export async function savePlan(
     parent ? delay : 30,
   ] as const;
   if (planId === null) {
-    database
-      .prepare(
-        `INSERT INTO plans (id, pet_id, task, type, start, slots, unit, interval, "end", dose, condition, notes, parent_id, delay_minutes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(randomUUID(), pet.id, ...details);
+    await tx.run(
+      `INSERT INTO plans (id, pet_id, task, type, start, slots, unit, interval, "end", dose, condition, notes, parent_id, delay_minutes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      randomUUID(), pet.id, ...details,
+    );
   } else {
-    database.exec("BEGIN IMMEDIATE");
-    try {
-      const result = database
-        .prepare(
-          `UPDATE plans SET task=?,type=?,start=?,slots=?,unit=?,interval=?,"end"=?,dose=?,condition=?,notes=?,parent_id=?,delay_minutes=? WHERE id=? AND pet_id=? AND archived=0`,
-        )
-        .run(...details, planId, pet.id);
-      if (!result.changes) notFound();
-      database
-        .prepare(
-          `UPDATE plans SET start=?,unit=?,interval=?,"end"=? WHERE parent_id=? AND pet_id=?`,
-        )
-        .run(
-          schedule.start,
-          schedule.unit,
-          schedule.interval,
-          schedule.end,
-          planId,
-          pet.id,
-        );
-      database.exec("COMMIT");
-    } catch (error) {
-      database.exec("ROLLBACK");
-      throw error;
-    }
+    const result = await tx.run(
+      `UPDATE plans SET task=?,type=?,start=?,slots=?,unit=?,interval=?,"end"=?,dose=?,condition=?,notes=?,parent_id=?,delay_minutes=?
+       WHERE id=? AND pet_id=? AND archived=0`,
+      ...details, planId, pet.id,
+    );
+    if (!result.changes) notFound();
+    await tx.run(
+      `UPDATE plans SET start=?,unit=?,interval=?,"end"=? WHERE parent_id=? AND pet_id=?`,
+      schedule.start, schedule.unit, schedule.interval, schedule.end, planId, pet.id,
+    );
   }
+}
+
+export async function savePlan(
+  petId: string,
+  planId: string | null,
+  _: PlanFormState,
+  form: FormData,
+): Promise<PlanFormState> {
+  const owner = await requireOwner();
+  const database = await db();
+  const result = await database.transaction((tx) => updatePlan(tx, owner, petId, planId, form));
+  if (result) return result;
   revalidatePath("/pets/[petId]/treatments/[planId]", "page");
   revalidatePath("/");
   revalidatePath("/upcoming");
   revalidatePath("/pets");
-  revalidatePath("/pets/" + pet.id);
-  redirect(planId ? `/pets/${pet.id}/treatments/${planId}` : "/pets/" + pet.id);
+  revalidatePath("/pets/" + petId);
+  redirect(planId ? `/pets/${petId}/treatments/${planId}` : "/pets/" + petId);
 }

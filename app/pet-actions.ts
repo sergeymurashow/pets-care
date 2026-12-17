@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import { requireOwner } from "./auth";
 import { today } from "./data";
 import { db } from "./db";
 
@@ -11,6 +12,8 @@ export async function savePet(
   _previousError: string | null,
   form: FormData,
 ) {
+  const owner = await requireOwner();
+  if (petId !== null && (typeof petId !== "string" || !petId)) notFound();
   const fields = ["name", "species", "birth", "weight", "food", "walks"];
   const raw = fields.map((field) => form.get(field));
   if (!raw.every((value): value is string => typeof value === "string")) {
@@ -44,50 +47,51 @@ export async function savePet(
   }
 
   const id = petId ?? randomUUID();
-  const database = db();
-  if (
-    species !== "custom" &&
-    !database.prepare("SELECT id FROM species WHERE id=?").get(species)
-  ) {
-    return "Выберите вид питомца.";
-  }
+  const database = await db();
+  const error = await database.transaction(async (tx) => {
+    if (petId && !await tx.get(
+      "SELECT id FROM pets WHERE id=? AND owner_email=? AND archived=0",
+      petId, owner,
+    )) notFound();
 
-  database.exec("BEGIN IMMEDIATE");
-  try {
     let speciesId = species;
     if (species === "custom") {
       const nameKey = speciesName.toLowerCase().normalize();
-      database
-        .prepare(
-          "INSERT INTO species(id,name,name_key) VALUES(?,?,?) ON CONFLICT(name_key) DO NOTHING",
-        )
-        .run(randomUUID(), speciesName, nameKey);
-      const existing = database
-        .prepare("SELECT id FROM species WHERE name_key=?")
-        .get(nameKey) as { id: string };
-      speciesId = existing.id;
+      const existing = await tx.get<{ id: string }>(
+        `SELECT id FROM species WHERE name_key=? AND owner_email IN ('',?)
+         ORDER BY owner_email DESC LIMIT 1`,
+        nameKey, owner,
+      );
+      speciesId = existing?.id ?? randomUUID();
+      if (!existing) {
+        await tx.run(
+          "INSERT INTO species(id,name,name_key,owner_email) VALUES(?,?,?,?)",
+          speciesId, speciesName, nameKey, owner,
+        );
+      }
+    } else if (!await tx.get(
+      "SELECT id FROM species WHERE id=? AND owner_email IN ('',?)",
+      species, owner,
+    )) {
+      return "Выберите вид питомца.";
     }
 
     const details = [name, speciesId, birth, weight, food, walks, id] as const;
     if (petId) {
-      const { changes } = database
-        .prepare(
-          "UPDATE pets SET name=?,species_id=?,birth=?,weight=?,food=?,walks=? WHERE archived=0 AND id=?",
-        )
-        .run(...details);
+      const { changes } = await tx.run(
+        `UPDATE pets SET name=?,species_id=?,birth=?,weight=?,food=?,walks=?
+         WHERE id=? AND owner_email=? AND archived=0`,
+        ...details, owner,
+      );
       if (!changes) notFound();
     } else {
-      database
-        .prepare(
-          "INSERT INTO pets(name,species_id,birth,weight,food,walks,id) VALUES(?,?,?,?,?,?,?)",
-        )
-        .run(...details);
+      await tx.run(
+        "INSERT INTO pets(name,species_id,birth,weight,food,walks,id,owner_email) VALUES(?,?,?,?,?,?,?,?)",
+        ...details, owner,
+      );
     }
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
+  });
+  if (error) return error;
 
   revalidatePath("/");
   revalidatePath("/pets");

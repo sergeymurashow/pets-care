@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import { requireOwner } from "./auth";
 import { db } from "./db";
 
 function refresh(petId: string) {
@@ -20,50 +21,45 @@ function refreshAfterDeletion(petId: string) {
   revalidatePath("/pets/[petId]/treatments/[planId]/edit", "page");
 }
 
-function deleteInTransaction(remove: (database: ReturnType<typeof db>) => void) {
-  const database = db();
-  database.exec("BEGIN IMMEDIATE");
-  try {
-    remove(database);
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
+async function setPetArchived(petId: string, archived: boolean) {
+  const owner = await requireOwner();
+  const database = await db();
+  const result = await database.run(
+    "UPDATE pets SET archived=? WHERE id=? AND owner_email=?",
+    Number(archived), petId, owner,
+  );
+  if (!result.changes) notFound();
+  refresh(petId);
 }
 
 export async function archivePet(petId: string) {
-  const result = db()
-    .prepare("UPDATE pets SET archived = 1 WHERE id = ?")
-    .run(petId);
-  if (!result.changes) notFound();
-  refresh(petId);
+  await setPetArchived(petId, true);
   redirect("/pets");
 }
 
 export async function restorePet(petId: string) {
-  const result = db()
-    .prepare("UPDATE pets SET archived = 0 WHERE id = ?")
-    .run(petId);
+  await setPetArchived(petId, false);
+}
+
+async function setPlanArchived(petId: string, planId: string, archived: boolean) {
+  const owner = await requireOwner();
+  const database = await db();
+  const result = await database.run(
+    `UPDATE plans SET archived=? WHERE id=? AND pet_id=?
+     AND EXISTS (SELECT 1 FROM pets WHERE id=plans.pet_id AND owner_email=?)`,
+    Number(archived), planId, petId, owner,
+  );
   if (!result.changes) notFound();
   refresh(petId);
 }
 
 export async function archivePlan(petId: string, planId: string) {
-  const result = db()
-    .prepare("UPDATE plans SET archived = 1 WHERE id = ? AND pet_id = ?")
-    .run(planId, petId);
-  if (!result.changes) notFound();
-  refresh(petId);
+  await setPlanArchived(petId, planId, true);
   redirect("/pets/" + petId);
 }
 
 export async function restorePlan(petId: string, planId: string) {
-  const result = db()
-    .prepare("UPDATE plans SET archived = 0 WHERE id = ? AND pet_id = ?")
-    .run(planId, petId);
-  if (!result.changes) notFound();
-  refresh(petId);
+  await setPlanArchived(petId, planId, false);
 }
 
 export async function setJournalArchived(
@@ -71,30 +67,37 @@ export async function setJournalArchived(
   entryId: number,
   archived: boolean,
 ) {
-  const result = db()
-    .prepare("UPDATE journal SET archived = ? WHERE id = ? AND pet_id = ?")
-    .run(Number(archived), entryId, petId);
+  const owner = await requireOwner();
+  if (!Number.isSafeInteger(entryId) || typeof archived !== "boolean") notFound();
+  const database = await db();
+  const result = await database.run(
+    `UPDATE journal SET archived=? WHERE id=? AND pet_id=?
+     AND EXISTS (SELECT 1 FROM pets WHERE id=journal.pet_id AND owner_email=?)`,
+    Number(archived), entryId, petId, owner,
+  );
   if (!result.changes) notFound();
   refresh(petId);
 }
 
 export async function deleteArchivedPet(petId: string, form: FormData) {
+  const owner = await requireOwner();
   if (form.get("confirmed") !== "yes") return;
 
-  deleteInTransaction((database) => {
-    const pet = database
-      .prepare("SELECT id FROM pets WHERE id = ? AND archived = 1")
-      .get(petId);
+  const database = await db();
+  await database.transaction(async (tx) => {
+    const pet = await tx.get(
+      "SELECT id FROM pets WHERE id=? AND owner_email=? AND archived=1",
+      petId, owner,
+    );
     if (!pet) notFound();
 
-    database
-      .prepare(
-        "DELETE FROM events WHERE plan_id IN (SELECT id FROM plans WHERE pet_id = ?)",
-      )
-      .run(petId);
-    database.prepare("DELETE FROM plans WHERE pet_id = ?").run(petId);
-    database.prepare("DELETE FROM journal WHERE pet_id = ?").run(petId);
-    database.prepare("DELETE FROM pets WHERE id = ?").run(petId);
+    await tx.run(
+      "DELETE FROM events WHERE plan_id IN (SELECT id FROM plans WHERE pet_id=?)",
+      petId,
+    );
+    await tx.run("DELETE FROM plans WHERE pet_id=?", petId);
+    await tx.run("DELETE FROM journal WHERE pet_id=?", petId);
+    await tx.run("DELETE FROM pets WHERE id=?", petId);
   });
   refreshAfterDeletion(petId);
 }
@@ -104,27 +107,28 @@ export async function deleteArchivedPlan(
   planId: string,
   form: FormData,
 ) {
+  const owner = await requireOwner();
   if (form.get("confirmed") !== "yes") return;
 
   const planTree = `
     WITH RECURSIVE plan_tree(id) AS (
-      SELECT id FROM plans WHERE id = ? AND pet_id = ? AND archived = 1
+      SELECT plan.id FROM plans plan JOIN pets pet ON pet.id=plan.pet_id
+      WHERE plan.id=? AND plan.pet_id=? AND plan.archived=1 AND pet.owner_email=?
       UNION
-      SELECT child.id FROM plans child JOIN plan_tree parent ON child.parent_id = parent.id
-      WHERE child.pet_id = ?
+      SELECT child.id FROM plans child JOIN plan_tree parent ON child.parent_id=parent.id
+      WHERE child.pet_id=?
     )
   `;
-  deleteInTransaction((database) => {
-    database
-      .prepare(
-        `${planTree} DELETE FROM events WHERE plan_id IN (SELECT id FROM plan_tree)`,
-      )
-      .run(planId, petId, petId);
-    const deleted = database
-      .prepare(
-        `${planTree} DELETE FROM plans WHERE id IN (SELECT id FROM plan_tree)`,
-      )
-      .run(planId, petId, petId);
+  const database = await db();
+  await database.transaction(async (tx) => {
+    await tx.run(
+      `${planTree} DELETE FROM events WHERE plan_id IN (SELECT id FROM plan_tree)`,
+      planId, petId, owner, petId,
+    );
+    const deleted = await tx.run(
+      `${planTree} DELETE FROM plans WHERE id IN (SELECT id FROM plan_tree)`,
+      planId, petId, owner, petId,
+    );
     if (!deleted.changes) notFound();
   });
   refreshAfterDeletion(petId);
@@ -135,11 +139,16 @@ export async function deleteArchivedEntry(
   entryId: number,
   form: FormData,
 ) {
+  const owner = await requireOwner();
   if (form.get("confirmed") !== "yes") return;
+  if (!Number.isSafeInteger(entryId)) notFound();
 
-  const deleted = db()
-    .prepare("DELETE FROM journal WHERE id = ? AND pet_id = ? AND archived = 1")
-    .run(entryId, petId);
+  const database = await db();
+  const deleted = await database.run(
+    `DELETE FROM journal WHERE id=? AND pet_id=? AND archived=1
+     AND EXISTS (SELECT 1 FROM pets WHERE id=journal.pet_id AND owner_email=?)`,
+    entryId, petId, owner,
+  );
   if (!deleted.changes) notFound();
   refresh(petId);
 }

@@ -7,7 +7,7 @@ export default async function EditTreatment({
   params,
 }: PageProps<"/pets/[petId]/treatments/[planId]/edit">) {
   const { petId, planId } = await params;
-  const pet = getPet(petId);
+  const pet = await getPet(petId);
   const plan = pet.plans.find((p) => p.planId === planId);
   if (!plan) notFound();
   const hasChildren = pet.plans.some((p) => p.parentId === planId);

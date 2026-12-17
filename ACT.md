@@ -6,8 +6,12 @@
 ## Маршруты
 
 - `/` (page) — `app/page.tsx:30`
-- `/archive` (page) — `app/archive/page.tsx:53`
-- `/login` (page) — `app/login/page.tsx:2`
+- `/archive` (page) — `app/archive/page.tsx:54`
+- `/auth/confirm` (route) — `app/auth/confirm/route.ts:1`
+- `/auth/logout` (route) — `app/auth/logout/route.ts:1`
+- `/auth/request` (route) — `app/auth/request/route.ts:1`
+- `/auth/verify` (page) — `app/auth/verify/page.tsx:7`
+- `/login` (page) — `app/login/page.tsx:4`
 - `/pets` (page) — `app/pets/page.tsx:7`
 - `/pets/[petId]` (page) — `app/pets/[petId]/page.tsx:7`
 - `/pets/[petId]/edit` (page) — `app/pets/[petId]/edit/page.tsx:5`
@@ -27,6 +31,16 @@
     - `app/archive/page.tsx:1`
   - `app/archive-actions.ts:1`
   - `app/art.tsx:1`
+  - `auth/`
+    - `confirm/`
+      - `app/auth/confirm/route.ts:1`
+    - `logout/`
+      - `app/auth/logout/route.ts:1`
+    - `request/`
+      - `app/auth/request/route.ts:1`
+    - `verify/`
+      - `app/auth/verify/page.tsx:1`
+  - `app/auth.ts:1`
   - `app/data.ts:1`
   - `app/db.ts:1`
   - `app/event-list.tsx:1`
@@ -75,49 +89,101 @@
 
 Индексируются именованные объявления на отдельной строке и `export default`.
 
-- `text` (function) — `app/actions.ts:6`
-- `saveNotes` (server action) — `app/actions.ts:13`
-- `addEntry` (server action) — `app/actions.ts:21`
-- `markEvent` (server action) — `app/actions.ts:31`
-- `Pet` (type) — `app/archive/page.tsx:12`
-- `ArchivedPlan` (type) — `app/archive/page.tsx:13`
-- `ArchivedEntry` (type) — `app/archive/page.tsx:14`
-- `kinds` (const) — `app/archive/page.tsx:22`
-- `DeleteConfirmation` (function) — `app/archive/page.tsx:29`
-- `ArchivePage` (default function) — `app/archive/page.tsx:53`
-- `refresh` (function) — `app/archive-actions.ts:7`
-- `refreshAfterDeletion` (function) — `app/archive-actions.ts:16`
-- `deleteInTransaction` (function) — `app/archive-actions.ts:23`
+- `text` (function) — `app/actions.ts:8`
+- `saveNotes` (server action) — `app/actions.ts:15`
+- `addEntry` (server action) — `app/actions.ts:26`
+- `markEvent` (server action) — `app/actions.ts:40`
+- `Pet` (type) — `app/archive/page.tsx:13`
+- `ArchivedPlan` (type) — `app/archive/page.tsx:14`
+- `ArchivedEntry` (type) — `app/archive/page.tsx:15`
+- `kinds` (const) — `app/archive/page.tsx:23`
+- `DeleteConfirmation` (function) — `app/archive/page.tsx:30`
+- `ArchivePage` (default function) — `app/archive/page.tsx:54`
+- `refresh` (function) — `app/archive-actions.ts:8`
+- `refreshAfterDeletion` (function) — `app/archive-actions.ts:17`
+- `setPetArchived` (function) — `app/archive-actions.ts:24`
 - `archivePet` (server action) — `app/archive-actions.ts:35`
-- `restorePet` (server action) — `app/archive-actions.ts:44`
-- `archivePlan` (server action) — `app/archive-actions.ts:52`
+- `restorePet` (server action) — `app/archive-actions.ts:40`
+- `setPlanArchived` (function) — `app/archive-actions.ts:44`
+- `archivePlan` (server action) — `app/archive-actions.ts:56`
 - `restorePlan` (server action) — `app/archive-actions.ts:61`
-- `setJournalArchived` (server action) — `app/archive-actions.ts:69`
-- `deleteArchivedPet` (server action) — `app/archive-actions.ts:81`
-- `deleteArchivedPlan` (server action) — `app/archive-actions.ts:102`
-- `deleteArchivedEntry` (server action) — `app/archive-actions.ts:133`
+- `setJournalArchived` (server action) — `app/archive-actions.ts:65`
+- `deleteArchivedPet` (server action) — `app/archive-actions.ts:82`
+- `deleteArchivedPlan` (server action) — `app/archive-actions.ts:105`
+- `deleteArchivedEntry` (server action) — `app/archive-actions.ts:137`
 - `Pet` (function) — `app/art.tsx:1`
-- `today` (function) — `app/data.ts:5`
-- `Species` (type) — `app/data.ts:11`
-- `PetRow` (type) — `app/data.ts:13`
-- `Plan` (type) — `app/data.ts:24`
-- `profile` (function) — `app/data.ts:48`
-- `compareEvents` (function) — `app/data.ts:63`
-- `getPlans` (function) — `app/data.ts:70`
-- `getPets` (function) — `app/data.ts:115`
-- `getSpecies` (function) — `app/data.ts:133`
-- `parentOptions` (function) — `app/data.ts:140`
-- `getPet` (function) — `app/data.ts:148`
-- `journal` (function) — `app/data.ts:152`
-- `connection` (let) — `app/db.ts:4`
-- `migrateSpecies` (function) — `app/db.ts:6`
-- `db` (function) — `app/db.ts:44`
+- `POST` (const) — `app/auth/confirm/route.ts:3`
+- `POST` (const) — `app/auth/logout/route.ts:3`
+- `POST` (const) — `app/auth/request/route.ts:3`
+- `metadata` (const) — `app/auth/verify/page.tsx:5`
+- `Verify` (default function) — `app/auth/verify/page.tsx:7`
+- `tokenLifetime` (const) — `app/auth.ts:6`
+- `sessionLifetime` (const) — `app/auth.ts:7`
+- `emailCooldown` (const) — `app/auth.ts:8`
+- `EmailAuth` (type) — `app/auth.ts:10`
+- `normalizeEmail` (function) — `app/auth.ts:20`
+- `authConfig` (function) — `app/auth.ts:27`
+- `authMode` (function) — `app/auth.ts:66`
+- `nowSeconds` (function) — `app/auth.ts:70`
+- `sessionCookie` (function) — `app/auth.ts:74`
+- `sessionSignature` (function) — `app/auth.ts:78`
+- `currentOwner` (function) — `app/auth.ts:82`
+- `requireOwner` (function) — `app/auth.ts:100`
+- `isLoginToken` (function) — `app/auth.ts:104`
+- `tokenHash` (function) — `app/auth.ts:108`
+- `authRedirect` (function) — `app/auth.ts:112`
+- `rejectForeignOrigin` (function) — `app/auth.ts:119`
+- `readForm` (function) — `app/auth.ts:125`
+- `setSessionCookie` (function) — `app/auth.ts:130`
+- `requestLogin` (function) — `app/auth.ts:140`
+- `confirmLogin` (function) — `app/auth.ts:189`
+- `logout` (function) — `app/auth.ts:210`
+- `today` (function) — `app/data.ts:7`
+- `Species` (type) — `app/data.ts:13`
+- `PetRow` (type) — `app/data.ts:15`
+- `Plan` (type) — `app/data.ts:26`
+- `profile` (function) — `app/data.ts:50`
+- `compareEvents` (function) — `app/data.ts:65`
+- `Reader` (type) — `app/data.ts:72`
+- `getPlans` (function) — `app/data.ts:74`
+- `selectPets` (function) — `app/data.ts:123`
+- `getPets` (function) — `app/data.ts:140`
+- `getSpecies` (function) — `app/data.ts:145`
+- `parentOptions` (function) — `app/data.ts:156`
+- `selectPet` (function) — `app/data.ts:164`
+- `getPet` (function) — `app/data.ts:170`
+- `journal` (function) — `app/data.ts:175`
+- `Parameter` (type) — `app/db.ts:5`
+- `Queryable` (interface) — `app/db.ts:7`
+- `Database` (interface) — `app/db.ts:13`
+- `schemaVersion` (const) — `app/db.ts:17`
+- `defaultSpecies` (const) — `app/db.ts:18`
+- `seedSpecies` (const) — `app/db.ts:24`
+- `speciesColumns` (const) — `app/db.ts:28`
+- `speciesOwnership` (const) — `app/db.ts:31`
+- `ownershipSchema` (const) — `app/db.ts:34`
+- `localVersion` (function) — `app/db.ts:45`
+- `migrateSpecies` (function) — `app/db.ts:49`
+- `migrateOwnership` (function) — `app/db.ts:79`
+- `openLocalDatabase` (function) — `app/db.ts:111`
+- `localQueries` (function) — `app/db.ts:203`
+- `localDatabase` (function) — `app/db.ts:217`
+- `freshTursoSchema` (const) — `app/db.ts:254`
+- `remoteQueries` (function) — `app/db.ts:286`
+- `remoteTransaction` (function) — `app/db.ts:303`
+- `tursoHasSchema` (function) — `app/db.ts:317`
+- `remoteDatabase` (function) — `app/db.ts:329`
+- `isVercelDeployment` (function) — `app/db.ts:347`
+- `requiresRemoteDatabase` (function) — `app/db.ts:354`
+- `initialize` (function) — `app/db.ts:359`
+- `connection` (let) — `app/db.ts:368`
+- `db` (function) — `app/db.ts:370`
 - `eventStatus` (const) — `app/event-list.tsx:4`
 - `EventList` (default function) — `app/event-list.tsx:10`
 - `EventCard` (default function) — `app/event.tsx:6`
-- `metadata` (const) — `app/layout.tsx:6`
-- `RootLayout` (default function) — `app/layout.tsx:8`
-- `Login` (default function) — `app/login/page.tsx:2`
+- `metadata` (const) — `app/layout.tsx:7`
+- `RootLayout` (default function) — `app/layout.tsx:9`
+- `Login` (default function) — `app/login/page.tsx:4`
 - `focusNextField` (function) — `app/next-field.ts:3`
 - `PetNotes` (function) — `app/notes.tsx:5`
 - `HealthJournal` (function) — `app/notes.tsx:28`
@@ -125,7 +191,7 @@
 - `eventStatus` (function) — `app/page.tsx:15`
 - `saveEventFilters` (function) — `app/page.tsx:19`
 - `Home` (default function) — `app/page.tsx:30`
-- `savePet` (server action) — `app/pet-actions.ts:9`
+- `savePet` (server action) — `app/pet-actions.ts:10`
 - `PetFields` (type) — `app/pet-form.tsx:8`
 - `PetForm` (function) — `app/pet-form.tsx:18`
 - `EditPetPage` (default function) — `app/pets/[petId]/edit/page.tsx:5`
@@ -135,11 +201,12 @@
 - `NewTreatment` (default function) — `app/pets/[petId]/treatments/new/page.tsx:5`
 - `NewPetPage` (default function) — `app/pets/new/page.tsx:6`
 - `Pets` (default function) — `app/pets/page.tsx:7`
-- `units` (const) — `app/plan-actions.ts:10`
-- `isDate` (function) — `app/plan-actions.ts:11`
-- `fields` (const) — `app/plan-actions.ts:19`
-- `PlanFormState` (type) — `app/plan-actions.ts:32`
-- `savePlan` (server action) — `app/plan-actions.ts:37`
+- `units` (const) — `app/plan-actions.ts:11`
+- `isDate` (function) — `app/plan-actions.ts:12`
+- `fields` (const) — `app/plan-actions.ts:20`
+- `PlanFormState` (type) — `app/plan-actions.ts:33`
+- `updatePlan` (function) — `app/plan-actions.ts:38`
+- `savePlan` (server action) — `app/plan-actions.ts:177`
 - `PlanForm` (function) — `app/plan-form.tsx:9`
 - `planTypes` (const) — `app/schedule.ts:1`
 - `Schedule` (type) — `app/schedule.ts:10`
@@ -153,10 +220,10 @@
 
 ## Таблицы SQLite
 
-- `species` — `app/db.ts:13`
-- `new_pets` — `app/db.ts:23`
-- `pets` — `app/db.ts:54`
-- `plans` — `app/db.ts:59`
-- `events` — `app/db.ts:64`
-- `journal` — `app/db.ts:69`
-- `events` — `app/db.ts:112`
+- `new_pets` — `app/db.ts:58`
+- `new_species` — `app/db.ts:86`
+- `pets` — `app/db.ts:125`
+- `plans` — `app/db.ts:130`
+- `events` — `app/db.ts:135`
+- `journal` — `app/db.ts:140`
+- `events` — `app/db.ts:183`

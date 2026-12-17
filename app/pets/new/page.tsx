@@ -11,7 +11,7 @@ export default async function NewPetPage() {
         ← Питомцы
       </Link>
       <h1>Новый питомец</h1>
-      <PetForm maxDate={today()} speciesOptions={getSpecies()} />
+      <PetForm maxDate={today()} speciesOptions={await getSpecies()} />
     </>
   );
 }

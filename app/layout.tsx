@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { authMode, currentOwner } from "./auth";
 import "./style.css";
 
 import type { ReactNode } from "react";
 
 export const metadata = { title: "PetsCare" };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const mode = authMode();
+  const owner = await currentOwner();
   return (
     <html lang="ru">
       <body>
@@ -21,7 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </svg>
               PetsCare
             </Link>
-            <Link href="/login">Гостевой вход</Link>
+            <Link href="/login">{mode === "local" ? "Локальный режим" : owner ? "Аккаунт" : "Войти"}</Link>
           </header>
           {children}
         </main>

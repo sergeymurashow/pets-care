@@ -10,7 +10,7 @@ export default async function Upcoming() {
         ← Главная
       </Link>
       <h1>Ближайшие события</h1>
-      <EventList pets={getPets()} from="upcoming" />
+      <EventList pets={await getPets()} from="upcoming" />
     </>
   );
 }

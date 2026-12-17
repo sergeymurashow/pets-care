@@ -8,7 +8,7 @@ export default async function NewTreatment({
   params: Promise<{ petId: string }>;
 }) {
   const { petId } = await params;
-  const pet = getPet(petId);
+  const pet = await getPet(petId);
   return (
     <>
       <Link className="back" href={`/pets/${pet.id}`}>

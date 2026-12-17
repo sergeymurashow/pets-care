@@ -25,8 +25,8 @@ export function PetNotes({
   );
 }
 
-export function HealthJournal({ id, name }: { id: string; name: string }) {
-  const entries = journal(id);
+export async function HealthJournal({ id, name }: { id: string; name: string }) {
+  const entries = await journal(id);
   return (
     <details className="add">
       <summary className="primary">Дневник здоровья</summary>

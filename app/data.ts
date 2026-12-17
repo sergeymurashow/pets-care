@@ -1,4 +1,6 @@
+import "server-only";
 import { notFound } from "next/navigation";
+import { requireOwner } from "./auth";
 import { nextDate, type Schedule } from "./schedule";
 import { db } from "./db";
 
@@ -67,16 +69,26 @@ export function compareEvents(a: Plan, b: Plan) {
   );
 }
 
-export function getPlans(day = today()): Plan[] {
+type Reader = Pick<Awaited<ReturnType<typeof db>>, "all">;
+
+export async function getPlans(
+  database: Reader,
+  owner: string,
+  day: string,
+  petId: string | null = null,
+): Promise<Plan[]> {
   // Keep the original occurrence as the key even if the follow-up is after midnight.
-  const rows = db()
-    .prepare(
-      `
+  const rows = await database.all<
+    Omit<Plan, "next" | "day" | "times" | "slotIds"> & {
+      slots: string;
+      due: string | null;
+    }
+  >(`
     SELECT p.id AS planId,p.pet_id AS petId,p.slots, coalesce(trigger_event.slot, json_extract(s.value,'$.id')) AS slot, json_extract(s.value,'$.time') AS time,p.task,p.condition,p.dose,
       p.type,p.start,p.unit,p.interval,p.end,p.notes,p.parent_id AS parentId,
       parent.task AS parentTask,p.delay_minutes AS delayMinutes,
       EXISTS(SELECT 1 FROM plans child JOIN events outcome ON child.id=outcome.plan_id
-        WHERE child.parent_id=p.id AND outcome.day=e.day AND outcome.slot=e.slot) AS hasOutcome,
+        WHERE child.parent_id=p.id AND child.pet_id=p.pet_id AND outcome.day=e.day AND outcome.slot=e.slot) AS hasOutcome,
       strftime('%H:%M',e.completed_at,'+4 hours') AS completedTime,
       strftime('%H:%M',trigger_event.completed_at,'+4 hours') AS triggerTime,
       coalesce(trigger_event.day,?) AS sourceDay,
@@ -90,13 +102,9 @@ export function getPlans(day = today()): Plan[] {
       AND trigger_event.day BETWEEN date(?,'-1 day') AND ?
       AND date(trigger_event.completed_at,'+4 hours','+'||p.delay_minutes||' minutes')>=?
     LEFT JOIN events e ON e.plan_id=p.id AND e.day=coalesce(trigger_event.day,?) AND e.slot=coalesce(trigger_event.slot,json_extract(s.value,'$.id'))
-    WHERE p.archived=0 AND (p.parent_id IS NULL OR parent.archived=0)
-  `,
-    )
-    .all(day, day, day, day, day) as (Omit<
-    Plan,
-    "next" | "day" | "times" | "slotIds"
-  > & { slots: string; due: string | null })[];
+    WHERE pets.owner_email=? AND (? IS NULL OR pets.id=?)
+      AND p.archived=0 AND (p.parent_id IS NULL OR parent.archived=0)
+  `, day, day, day, day, day, owner, petId, petId);
   return rows
     .map(({ due, slots, ...row }) => {
       const entries = JSON.parse(slots) as { id: string; time: string }[];
@@ -112,26 +120,34 @@ export function getPlans(day = today()): Plan[] {
     .sort(compareEvents);
 }
 
-export function getPets() {
+async function selectPets(database: Reader, owner: string, id: string | null) {
   const day = today();
-  const plans = getPlans(day);
-  return (
-    db()
-      .prepare(
-        `SELECT pets.id,pets.name,pets.birth,pets.weight,pets.food,pets.walks,pets.notes,
+  const pets = await database.all<PetRow>(
+    `SELECT pets.id,pets.name,pets.birth,pets.weight,pets.food,pets.walks,pets.notes,
           species.id AS speciesId,species.name AS speciesName
-        FROM pets JOIN species ON species.id=pets.species_id
-        WHERE pets.archived=0 ORDER BY pets.id`,
-      )
-      .all() as PetRow[]
-  ).map((row) => ({
+        FROM pets JOIN species ON species.id=pets.species_id AND species.owner_email IN ('',pets.owner_email)
+        WHERE pets.archived=0 AND pets.owner_email=? AND (? IS NULL OR pets.id=?) ORDER BY pets.id`,
+    owner, id, id,
+  );
+  if (!pets.length) return [];
+  const plans = await getPlans(database, owner, day, id);
+  return pets.map((row) => ({
     ...profile(row, day),
     plans: plans.filter((p) => p.petId === row.id),
   }));
 }
 
-export function getSpecies() {
-  const rows = db().prepare("SELECT id,name FROM species").all() as Species[];
+export async function getPets() {
+  const owner = await requireOwner();
+  return selectPets(await db(), owner, null);
+}
+
+export async function getSpecies() {
+  const owner = await requireOwner();
+  const database = await db();
+  const rows = await database.all<Species>(
+    "SELECT id,name FROM species WHERE owner_email IN ('',?)", owner,
+  );
   return rows
     .map(({ id, name }) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));
@@ -145,14 +161,25 @@ export function parentOptions(plans: Plan[], except?: string) {
     .map(({ planId, task }) => ({ planId, task }));
 }
 
-export function getPet(id: string) {
-  return getPets().find((p) => p.id === id) ?? notFound();
+export async function selectPet(database: Reader, owner: string, id: string) {
+  if (typeof id !== "string" || !id) notFound();
+  const [pet] = await selectPets(database, owner, id);
+  return pet ?? notFound();
 }
 
-export function journal(id: string) {
-  return db()
-    .prepare(
-      "SELECT id,entry,created_at FROM journal WHERE archived=0 AND pet_id=? ORDER BY id DESC",
-    )
-    .all(id) as { id: number; entry: string; created_at: string }[];
+export async function getPet(id: string) {
+  const owner = await requireOwner();
+  return selectPet(await db(), owner, id);
+}
+
+export async function journal(id: string) {
+  const owner = await requireOwner();
+  const database = await db();
+  return database.all<{ id: number; entry: string; created_at: string }>(
+    `SELECT journal.id,journal.entry,journal.created_at
+    FROM journal JOIN pets ON pets.id=journal.pet_id
+    WHERE journal.archived=0 AND pets.archived=0 AND pets.id=? AND pets.owner_email=?
+    ORDER BY journal.id DESC`,
+    id, owner,
+  );
 }

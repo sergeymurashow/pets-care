@@ -8,7 +8,7 @@ export default async function EditPetPage({
   params: Promise<{ petId: string }>;
 }) {
   const { petId } = await params;
-  const { id, name, speciesId, birthISO, weight, food, walks } = getPet(petId);
+  const { id, name, speciesId, birthISO, weight, food, walks } = await getPet(petId);
 
   return (
     <>
@@ -19,7 +19,7 @@ export default async function EditPetPage({
       <PetForm
         pet={{ id, name, speciesId, birthISO, weight, food, walks }}
         maxDate={today()}
-        speciesOptions={getSpecies()}
+        speciesOptions={await getSpecies()}
       />
     </>
   );

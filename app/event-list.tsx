@@ -14,7 +14,7 @@ export default function EventList({
   status = "all",
 }: {
   from: "home" | "upcoming";
-  pets: ReturnType<typeof getPets>;
+  pets: Awaited<ReturnType<typeof getPets>>;
   petId?: string;
   status?: "all" | keyof typeof eventStatus;
 }) {
