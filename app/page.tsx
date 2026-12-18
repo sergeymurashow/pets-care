@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Pet } from "./art";
 import { getPets } from "./data";
 import EventList from "./event-list";
+import styles from "./event-timeline.module.css";
 
 const statusOptions = [
   ["all", "Все статусы"],
@@ -43,40 +44,43 @@ export default async function Home() {
       <div className="pet-strip">
         {pets.map((pet) => (
           <Link href={`/pets/${pet.id}?from=home`} key={pet.id}>
-            <Pet speciesId={pet.speciesId} />
+            <Pet speciesId={pet.speciesId} name={pet.name} />
             {pet.name}
           </Link>
         ))}
         <Link href="/pets/new">
-          <span>＋</span>Добавить
+          <span aria-hidden="true">＋</span>Добавить
         </Link>
       </div>
       <h2>Ближайшие события</h2>
-      <form action={saveEventFilters} className="editor">
-        <label>
-          Питомец
-          <select name="pet" defaultValue={selectedPet?.id ?? ""}>
-            <option value="">Все питомцы</option>
-            {pets.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Статус
-          <select name="status" defaultValue={status}>
-            {statusOptions.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">Применить фильтры</button>
-      </form>
-      <EventList pets={pets} from="home" petId={selectedPet?.id} status={status} />
+      <EventList
+        pets={pets}
+        from="home"
+        petId={selectedPet?.id}
+        status={status}
+        filters={
+          <form action={saveEventFilters} className={styles.filters} aria-label="Фильтры событий">
+            <label>
+              Питомец
+              <select name="pet" defaultValue={selectedPet?.id ?? ""}>
+                <option value="">Все питомцы</option>
+                {pets.map(({ id, name }) => (
+                  <option key={id} value={id}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Статус
+              <select name="status" defaultValue={status}>
+                {statusOptions.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <button type="submit">Применить фильтры</button>
+          </form>
+        }
+      />
     </>
   );
 }

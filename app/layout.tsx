@@ -12,9 +12,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ru">
       <body>
-        <main>
-          <header>
-            <Link href="/">
+        <header className="site-header">
+          <nav className="container site-nav" aria-label="Основная навигация">
+            <Link className="site-brand" href="/">
               <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
                 <ellipse cx="6" cy="17" rx="4" ry="6" />
                 <ellipse cx="15" cy="9" rx="4" ry="6" />
@@ -24,10 +24,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </svg>
               PetsCare
             </Link>
-            <Link href="/login">{mode === "local" ? "Локальный режим" : owner ? "Аккаунт" : "Войти"}</Link>
-          </header>
-          {children}
-        </main>
+            <Link className="site-account" href="/login">
+              {mode === "local" ? "Локальный режим" : owner ? "Аккаунт" : "Войти"}
+            </Link>
+          </nav>
+        </header>
+        <main className="container site-main">{children}</main>
       </body>
     </html>
   );

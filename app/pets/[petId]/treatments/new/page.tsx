@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getPet, today, parentOptions } from "@/app/data";
+import { today } from "@/app/data";
+import { getPlanEditor } from "@/app/plan-data";
 import { PlanForm } from "@/app/plan-form";
 
 export default async function NewTreatment({
@@ -8,7 +9,7 @@ export default async function NewTreatment({
   params: Promise<{ petId: string }>;
 }) {
   const { petId } = await params;
-  const pet = await getPet(petId);
+  const { pet, parents } = await getPlanEditor(petId, null);
   return (
     <>
       <Link className="back" href={`/pets/${pet.id}`}>
@@ -18,7 +19,7 @@ export default async function NewTreatment({
       <PlanForm
         petId={pet.id}
         today={today()}
-        parents={parentOptions(pet.plans)}
+        parents={parents}
       />
     </>
   );

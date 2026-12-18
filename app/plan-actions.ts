@@ -5,8 +5,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireOwner } from "./auth";
-import { selectPet } from "./data";
-import { db } from "./db";
+import { db, type Queryable } from "./db";
+import { selectPlanEditor } from "./plan-data";
 
 const units = ["once", "day", "week", "month", "year"];
 function isDate(value: string) {
@@ -36,15 +36,15 @@ export type PlanFormState = {
 };
 
 async function updatePlan(
-  tx: Pick<Awaited<ReturnType<typeof db>>, "all" | "get" | "run">,
+  tx: Queryable,
   owner: string,
   petId: string,
   planId: string | null,
   form: FormData,
 ): Promise<PlanFormState | undefined> {
-  const pet = await selectPet(tx, owner, petId);
-  const current = pet.plans.find((p) => p.planId === planId);
-  if (planId !== null && !current) notFound();
+  const { pet, plan: current, parents, hasChildren } = await selectPlanEditor(
+    tx, owner, petId, planId,
+  );
   const values = Object.fromEntries(
     fields.map((field) => {
       const value = form.get(field);
@@ -69,20 +69,14 @@ async function updatePlan(
     return invalid("Укажи название длиной до 120 символов.");
   if (type !== current?.type && !planTypes.includes(type))
     return invalid("Выбери тип действия.");
-  const parent = parentId
-    ? pet.plans.find((plan) => plan.planId === parentId && !plan.parentId)
-    : undefined;
-  if (parentId && (!parent || parentId === planId)) {
-    return invalid("Выбери самостоятельное действие этого питомца.");
-  }
-  if (
-    parentId &&
-    planId &&
-    await tx.get("SELECT 1 FROM plans WHERE parent_id=? AND pet_id=?", planId, pet.id)
-  )
+  if (parentId && hasChildren)
     return invalid(
       "От этого плана зависят другие действия. Сначала измените их привязку.",
     );
+  const parent = parentId ? parents.find((plan) => plan.planId === parentId) : undefined;
+  if (parentId && !parent) {
+    return invalid("Выбери самостоятельное действие этого питомца.");
+  }
   const delay = Number(delayMinutes);
   if (parent) {
     if (!/^\d{1,4}$/.test(delayMinutes) || delay < 1 || delay > 1440) {
@@ -111,7 +105,9 @@ async function updatePlan(
   }
 
   const times = parent ? [""] : form.getAll("time").map(String);
-  const ids = parent ? [""] : form.getAll("slotId").map(String);
+  const ids = parent
+    ? [current?.parentId ? current.slotIds[0] : ""]
+    : form.getAll("slotId").map(String);
   if (
     !times.length ||
     times.some(

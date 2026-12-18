@@ -2,7 +2,7 @@ import { archivePet } from "@/app/archive-actions";
 import Link from "next/link";
 import { Pet } from "@/app/art";
 import { getPet } from "@/app/data";
-import EventCard from "@/app/event";
+import EventList from "@/app/event-list";
 import { HealthJournal, PetNotes } from "@/app/notes";
 export default async function Profile({
   params,
@@ -23,7 +23,7 @@ export default async function Profile({
         ← {back.label}
       </Link>
       <section className="animal">
-        <Pet speciesId={pet.speciesId} />
+        <Pet speciesId={pet.speciesId} name={pet.name} />
         <div>
           <h1>{pet.name}</h1>
           {pet.speciesName} · {pet.birth} · {pet.age}
@@ -45,12 +45,7 @@ export default async function Profile({
       <Link className="primary add" href={`/pets/${pet.id}/treatments/new`}>
         + Добавить план или действие
       </Link>
-      {pet.plans.map((plan) => (
-        <EventCard
-          key={plan.planId + ":" + plan.sourceDay + plan.slot}
-          item={{ ...plan, speciesId: pet.speciesId, name: pet.name }}
-        />
-      ))}
+      <EventList pets={[pet]} />
       <PetNotes notes={pet.notes} id={pet.id} />
       <form className="actions" action={archivePet.bind(null, pet.id)}>
         <button>Архивировать питомца</button>

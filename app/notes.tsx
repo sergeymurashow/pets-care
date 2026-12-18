@@ -10,7 +10,7 @@ export function PetNotes({
   notes: string;
 }) {
   return (
-    <form action={saveNotes.bind(null, id)}>
+    <form className="editor" action={saveNotes.bind(null, id)}>
       <label>
         Заметки
         <textarea
@@ -28,9 +28,9 @@ export function PetNotes({
 export async function HealthJournal({ id, name }: { id: string; name: string }) {
   const entries = await journal(id);
   return (
-    <details className="add">
-      <summary className="primary">Дневник здоровья</summary>
-      <form action={addEntry.bind(null, id)}>
+    <details className="health-journal">
+      <summary>Дневник здоровья</summary>
+      <form className="editor" action={addEntry.bind(null, id)}>
         <label>
           Самочувствие · {name}
           <textarea required name="entry" maxLength={5000} />
@@ -38,7 +38,7 @@ export async function HealthJournal({ id, name }: { id: string; name: string }) 
         <button className="primary">Добавить запись</button>
       </form>
       {entries.map((row) => (
-        <article key={row.id}>
+        <article className="panel" key={row.id}>
           <time>
             {new Date(row.created_at.replace(" ", "T") + "Z").toLocaleString(
               "ru-RU",

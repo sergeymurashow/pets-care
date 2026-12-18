@@ -15,14 +15,13 @@ export default async function Treatment({
       <Link className="back" href={`/pets/${pet.id}`}>
         ← {pet.name}
       </Link>
-      <h1>План лечения</h1>
-      <Link
-        className="primary add"
-        href={`/pets/${pet.id}/treatments/${planId}/edit`}
-      >
-        Редактировать план
-      </Link>
-      <article>
+      <div className="page-heading">
+        <h1>План лечения</h1>
+        <Link className="primary" href={`/pets/${pet.id}/treatments/${planId}/edit`}>
+          Редактировать план
+        </Link>
+      </div>
+      <article className="panel">
         {Object.entries({
           Название: plan.task,
           Тип: plan.type,

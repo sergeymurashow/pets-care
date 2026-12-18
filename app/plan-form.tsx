@@ -3,7 +3,7 @@
 import { focusNextField } from "./next-field";
 import { useActionState, useState } from "react";
 import { planTypes } from "./schedule";
-import type { Plan } from "./data";
+import type { PlanDefinition } from "./plan-data";
 import { savePlan } from "./plan-actions";
 
 export function PlanForm({
@@ -12,7 +12,7 @@ export function PlanForm({
   parents,
   plan,
 }: {
-  plan?: Plan;
+  plan?: PlanDefinition;
   petId: string;
   today: string;
   parents: { planId: string; task: string }[];

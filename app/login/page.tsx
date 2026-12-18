@@ -7,17 +7,17 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
   const { status } = await searchParams;
 
   return (
-    <>
+    <section className="auth-panel">
       <h1>{owner && mode === "email" ? "Аккаунт" : "Вход"}</h1>
       {mode === "local" ? (
-        <article>
+        <div className="panel">
           <p>PetsCare работает с локальными данными.</p>
           <Link className="primary" href="/">На главную</Link>
-        </article>
+        </div>
       ) : mode === "unavailable" ? (
-        <article><p role="alert">Вход пока недоступен.</p></article>
+        <div className="panel"><p role="alert">Вход пока недоступен.</p></div>
       ) : owner ? (
-        <form method="post" action="/auth/logout">
+        <form className="panel" method="post" action="/auth/logout">
           <p>{owner}</p>
           <button className="primary">Выйти</button>
         </form>
@@ -32,6 +32,6 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <button className="primary">Получить ссылку для входа</button>
         </form>
       )}
-    </>
+    </section>
   );
 }

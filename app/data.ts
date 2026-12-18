@@ -1,8 +1,9 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { requireOwner } from "./auth";
-import { nextDate, type Schedule } from "./schedule";
+import { nextDate } from "./schedule";
 import { db } from "./db";
+import type { PlanDefinition } from "./plan-data";
 
 export function today() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tbilisi" }).format(
@@ -23,29 +24,21 @@ type PetRow = {
   walks: string;
   notes: string;
 };
-export type Plan = Schedule & {
-  notes: string;
-  next: string | null;
-  parentId: string | null;
-  parentTask: string | null;
-  delayMinutes: number;
-  sourceDay: string;
-  completedTime: string | null;
-  triggerTime: string | null;
-  hasOutcome: number;
-  planId: string;
-  petId: string;
-  slot: string;
-  times: string[];
-  slotIds: string[];
-  time: string;
-  task: string;
-  condition: string;
-  dose: string;
-  type: string;
+type OccurrenceOutcome = {
   status: string | null;
-  day: string;
+  completedTime: string | null;
+  hasOutcome: number;
 };
+type PlanOccurrence = OccurrenceOutcome & {
+  parentTask: string | null;
+  slot: string;
+  time: string;
+  day: string;
+  next: string | null;
+  sourceDay: string;
+  triggerTime: string | null;
+};
+export type Plan = PlanDefinition & PlanOccurrence;
 
 function profile(row: PetRow, day: string) {
   const years =
@@ -77,23 +70,31 @@ export async function getPlans(
   day: string,
   petId: string | null = null,
 ): Promise<Plan[]> {
-  // Keep the original occurrence as the key even if the follow-up is after midnight.
   const rows = await database.all<
-    Omit<Plan, "next" | "day" | "times" | "slotIds"> & {
+    Omit<PlanDefinition, "times" | "slotIds"> &
+    Pick<PlanOccurrence, "parentTask" | "slot" | "time" | "triggerTime"> & {
       slots: string;
       due: string | null;
+      triggerDay: string | null;
+      outcomes: string;
     }
   >(`
     SELECT p.id AS planId,p.pet_id AS petId,p.slots, coalesce(trigger_event.slot, json_extract(s.value,'$.id')) AS slot, json_extract(s.value,'$.time') AS time,p.task,p.condition,p.dose,
       p.type,p.start,p.unit,p.interval,p.end,p.notes,p.parent_id AS parentId,
       parent.task AS parentTask,p.delay_minutes AS delayMinutes,
-      EXISTS(SELECT 1 FROM plans child JOIN events outcome ON child.id=outcome.plan_id
-        WHERE child.parent_id=p.id AND child.pet_id=p.pet_id AND outcome.day=e.day AND outcome.slot=e.slot) AS hasOutcome,
-      strftime('%H:%M',e.completed_at,'+4 hours') AS completedTime,
+      (SELECT json_group_object(e.day,json_object(
+        'status',CASE e.status WHEN 'done' THEN 'Выполнено' WHEN 'skipped' THEN 'Пропущено' END,
+        'completedTime',strftime('%H:%M',e.completed_at,'+4 hours'),
+        'hasOutcome',EXISTS(SELECT 1 FROM plans child JOIN events outcome ON child.id=outcome.plan_id
+          WHERE child.parent_id=p.id AND child.pet_id=p.pet_id AND outcome.day=e.day AND outcome.slot=e.slot)
+      )) FROM events e
+      WHERE e.plan_id=p.id AND e.slot=coalesce(trigger_event.slot,json_extract(s.value,'$.id'))
+        AND e.day>=coalesce(trigger_event.day,?)
+        AND (p.parent_id IS NULL OR e.day=trigger_event.day)
+      ) AS outcomes,
       strftime('%H:%M',trigger_event.completed_at,'+4 hours') AS triggerTime,
-      coalesce(trigger_event.day,?) AS sourceDay,
-      datetime(trigger_event.completed_at,'+4 hours','+'||p.delay_minutes||' minutes') AS due,
-      CASE e.status WHEN 'done' THEN 'Выполнено' WHEN 'skipped' THEN 'Пропущено' END AS status
+      trigger_event.day AS triggerDay,
+      datetime(trigger_event.completed_at,'+4 hours','+'||p.delay_minutes||' minutes') AS due
     FROM plans p JOIN pets ON pets.id=p.pet_id AND pets.archived=0
     JOIN json_each(p.slots) s
     LEFT JOIN plans parent ON parent.id=p.parent_id AND parent.pet_id=p.pet_id
@@ -101,20 +102,29 @@ export async function getPlans(
       AND trigger_event.status='done' AND trigger_event.completed_at IS NOT NULL
       AND trigger_event.day BETWEEN date(?,'-1 day') AND ?
       AND date(trigger_event.completed_at,'+4 hours','+'||p.delay_minutes||' minutes')>=?
-    LEFT JOIN events e ON e.plan_id=p.id AND e.day=coalesce(trigger_event.day,?) AND e.slot=coalesce(trigger_event.slot,json_extract(s.value,'$.id'))
     WHERE pets.owner_email=? AND (? IS NULL OR pets.id=?)
       AND p.archived=0 AND (p.parent_id IS NULL OR parent.archived=0)
-  `, day, day, day, day, day, owner, petId, petId);
+  `, day, day, day, day, owner, petId, petId);
   return rows
-    .map(({ due, slots, ...row }) => {
+    .map(({ due, slots, triggerDay, outcomes, ...row }) => {
       const entries = JSON.parse(slots) as { id: string; time: string }[];
+      const next = row.parentId ? (due?.slice(0, 10) ?? null) : nextDate(row, day);
+      // A follow-up keeps its trigger's occurrence key even when due after midnight.
+      const occurrenceDay = row.parentId ? triggerDay : next;
+      const outcome = occurrenceDay
+        ? (JSON.parse(outcomes) as Partial<Record<string, OccurrenceOutcome>>)[occurrenceDay]
+        : undefined;
       return {
         times: entries.map((s) => s.time),
         slotIds: entries.map((s) => s.id),
         ...row,
         day,
-        next: row.parentId ? (due?.slice(0, 10) ?? null) : nextDate(row, day),
+        next,
+        sourceDay: occurrenceDay ?? day,
         time: due?.slice(11, 16) ?? row.time,
+        status: outcome?.status ?? null,
+        completedTime: outcome?.completedTime ?? null,
+        hasOutcome: outcome?.hasOutcome ?? 0,
       };
     })
     .sort(compareEvents);
@@ -153,15 +163,7 @@ export async function getSpecies() {
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
-export function parentOptions(plans: Plan[], except?: string) {
-  return plans
-    .filter(
-      (p) => !p.parentId && p.planId !== except && p.slot === p.slotIds[0],
-    )
-    .map(({ planId, task }) => ({ planId, task }));
-}
-
-export async function selectPet(database: Reader, owner: string, id: string) {
+async function selectPet(database: Reader, owner: string, id: string) {
   if (typeof id !== "string" || !id) notFound();
   const [pet] = await selectPets(database, owner, id);
   return pet ?? notFound();

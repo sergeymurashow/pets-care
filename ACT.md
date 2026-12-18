@@ -5,7 +5,7 @@
 
 ## Маршруты
 
-- `/` (page) — `app/page.tsx:30`
+- `/` (page) — `app/page.tsx:31`
 - `/archive` (page) — `app/archive/page.tsx:54`
 - `/auth/confirm` (route) — `app/auth/confirm/route.ts:1`
 - `/auth/logout` (route) — `app/auth/logout/route.ts:1`
@@ -16,8 +16,8 @@
 - `/pets/[petId]` (page) — `app/pets/[petId]/page.tsx:7`
 - `/pets/[petId]/edit` (page) — `app/pets/[petId]/edit/page.tsx:5`
 - `/pets/[petId]/treatments/[planId]` (page) — `app/pets/[petId]/treatments/[planId]/page.tsx:6`
-- `/pets/[petId]/treatments/[planId]/edit` (page) — `app/pets/[petId]/treatments/[planId]/edit/page.tsx:6`
-- `/pets/[petId]/treatments/new` (page) — `app/pets/[petId]/treatments/new/page.tsx:5`
+- `/pets/[petId]/treatments/[planId]/edit` (page) — `app/pets/[petId]/treatments/[planId]/edit/page.tsx:7`
+- `/pets/[petId]/treatments/new` (page) — `app/pets/[petId]/treatments/new/page.tsx:6`
 - `/pets/new` (page) — `app/pets/new/page.tsx:6`
 - `/upcoming` (page) — `app/upcoming/page.tsx:5`
 
@@ -44,6 +44,8 @@
   - `app/data.ts:1`
   - `app/db.ts:1`
   - `app/event-list.tsx:1`
+  - `app/event-timeline.module.css:1`
+  - `app/event-timeline.ts:1`
   - `app/event.tsx:1`
   - `app/layout.tsx:1`
   - `login/`
@@ -69,6 +71,7 @@
       - `app/pets/new/page.tsx:1`
     - `app/pets/page.tsx:1`
   - `app/plan-actions.ts:1`
+  - `app/plan-data.ts:1`
   - `app/plan-form.tsx:1`
   - `app/schedule.ts:1`
   - `app/style.css:1`
@@ -82,6 +85,8 @@
 - `tasks/`
   - `tasks/_template.md:1`
 - `tests/`
+  - `tests/plan-editor.test.mjs:1`
+  - `tests/plan-occurrences.test.mjs:1`
   - `tests/schedule.test.mjs:1`
 - `tsconfig.json:1`
 
@@ -138,21 +143,22 @@
 - `requestLogin` (function) — `app/auth.ts:140`
 - `confirmLogin` (function) — `app/auth.ts:189`
 - `logout` (function) — `app/auth.ts:210`
-- `today` (function) — `app/data.ts:7`
-- `Species` (type) — `app/data.ts:13`
-- `PetRow` (type) — `app/data.ts:15`
-- `Plan` (type) — `app/data.ts:26`
-- `profile` (function) — `app/data.ts:50`
-- `compareEvents` (function) — `app/data.ts:65`
-- `Reader` (type) — `app/data.ts:72`
-- `getPlans` (function) — `app/data.ts:74`
-- `selectPets` (function) — `app/data.ts:123`
-- `getPets` (function) — `app/data.ts:140`
-- `getSpecies` (function) — `app/data.ts:145`
-- `parentOptions` (function) — `app/data.ts:156`
-- `selectPet` (function) — `app/data.ts:164`
-- `getPet` (function) — `app/data.ts:170`
-- `journal` (function) — `app/data.ts:175`
+- `today` (function) — `app/data.ts:8`
+- `Species` (type) — `app/data.ts:14`
+- `PetRow` (type) — `app/data.ts:16`
+- `OccurrenceOutcome` (type) — `app/data.ts:27`
+- `PlanOccurrence` (type) — `app/data.ts:32`
+- `Plan` (type) — `app/data.ts:41`
+- `profile` (function) — `app/data.ts:43`
+- `compareEvents` (function) — `app/data.ts:58`
+- `Reader` (type) — `app/data.ts:65`
+- `getPlans` (function) — `app/data.ts:67`
+- `selectPets` (function) — `app/data.ts:133`
+- `getPets` (function) — `app/data.ts:150`
+- `getSpecies` (function) — `app/data.ts:155`
+- `selectPet` (function) — `app/data.ts:166`
+- `getPet` (function) — `app/data.ts:172`
+- `journal` (function) — `app/data.ts:177`
 - `Parameter` (type) — `app/db.ts:5`
 - `Queryable` (interface) — `app/db.ts:7`
 - `Database` (interface) — `app/db.ts:13`
@@ -178,27 +184,35 @@
 - `initialize` (function) — `app/db.ts:359`
 - `connection` (let) — `app/db.ts:368`
 - `db` (function) — `app/db.ts:370`
-- `eventStatus` (const) — `app/event-list.tsx:4`
-- `EventList` (default function) — `app/event-list.tsx:10`
-- `EventCard` (default function) — `app/event.tsx:6`
+- `eventStatus` (const) — `app/event-list.tsx:15`
+- `saveView` (function) — `app/event-list.tsx:21`
+- `Timeline` (function) — `app/event-list.tsx:34`
+- `EventList` (default function) — `app/event-list.tsx:86`
+- `TimelineEvent` (type) — `app/event-timeline.ts:3`
+- `eventId` (function) — `app/event-timeline.ts:5`
+- `eventParentId` (function) — `app/event-timeline.ts:9`
+- `groupTimeline` (function) — `app/event-timeline.ts:15`
+- `Segment` (type) — `app/event-timeline.ts:28`
+- `connectTimeline` (function) — `app/event-timeline.ts:35`
+- `EventCard` (default function) — `app/event.tsx:8`
 - `metadata` (const) — `app/layout.tsx:7`
 - `RootLayout` (default function) — `app/layout.tsx:9`
 - `Login` (default function) — `app/login/page.tsx:4`
 - `focusNextField` (function) — `app/next-field.ts:3`
 - `PetNotes` (function) — `app/notes.tsx:5`
 - `HealthJournal` (function) — `app/notes.tsx:28`
-- `statusOptions` (const) — `app/page.tsx:8`
-- `eventStatus` (function) — `app/page.tsx:15`
-- `saveEventFilters` (function) — `app/page.tsx:19`
-- `Home` (default function) — `app/page.tsx:30`
+- `statusOptions` (const) — `app/page.tsx:9`
+- `eventStatus` (function) — `app/page.tsx:16`
+- `saveEventFilters` (function) — `app/page.tsx:20`
+- `Home` (default function) — `app/page.tsx:31`
 - `savePet` (server action) — `app/pet-actions.ts:10`
 - `PetFields` (type) — `app/pet-form.tsx:8`
 - `PetForm` (function) — `app/pet-form.tsx:18`
 - `EditPetPage` (default function) — `app/pets/[petId]/edit/page.tsx:5`
 - `Profile` (default function) — `app/pets/[petId]/page.tsx:7`
-- `EditTreatment` (default function) — `app/pets/[petId]/treatments/[planId]/edit/page.tsx:6`
+- `EditTreatment` (default function) — `app/pets/[petId]/treatments/[planId]/edit/page.tsx:7`
 - `Treatment` (default function) — `app/pets/[petId]/treatments/[planId]/page.tsx:6`
-- `NewTreatment` (default function) — `app/pets/[petId]/treatments/new/page.tsx:5`
+- `NewTreatment` (default function) — `app/pets/[petId]/treatments/new/page.tsx:6`
 - `NewPetPage` (default function) — `app/pets/new/page.tsx:6`
 - `Pets` (default function) — `app/pets/page.tsx:7`
 - `units` (const) — `app/plan-actions.ts:11`
@@ -206,7 +220,11 @@
 - `fields` (const) — `app/plan-actions.ts:20`
 - `PlanFormState` (type) — `app/plan-actions.ts:33`
 - `updatePlan` (function) — `app/plan-actions.ts:38`
-- `savePlan` (server action) — `app/plan-actions.ts:177`
+- `savePlan` (server action) — `app/plan-actions.ts:173`
+- `PlanDefinition` (type) — `app/plan-data.ts:7`
+- `ParentOption` (type) — `app/plan-data.ts:21`
+- `selectPlanEditor` (function) — `app/plan-data.ts:23`
+- `getPlanEditor` (function) — `app/plan-data.ts:75`
 - `PlanForm` (function) — `app/plan-form.tsx:9`
 - `planTypes` (const) — `app/schedule.ts:1`
 - `Schedule` (type) — `app/schedule.ts:10`

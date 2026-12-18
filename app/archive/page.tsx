@@ -35,7 +35,7 @@ function DeleteConfirmation({
   warning: string;
 }) {
   return (
-    <details>
+    <details className="delete-confirmation">
       <summary>Удалить навсегда</summary>
       <form action={action}>
         <p>{warning}</p>
@@ -45,7 +45,7 @@ function DeleteConfirmation({
             Подтверждаю удаление
           </label>
         </p>
-        <button type="submit">Удалить навсегда</button>
+        <button className="danger" type="submit">Удалить навсегда</button>
       </form>
     </details>
   );
@@ -90,7 +90,7 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
         ← Питомцы
       </Link>
       <h1>Архив</h1>
-      <form action="/archive" className="editor">
+      <form action="/archive" className="editor archive-filters">
         <label>
           Тип записи
           <select name="kind" key={kind} defaultValue={kind}>
@@ -129,10 +129,10 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
         </p>
       )}
       {pets.length > 0 && (
-        <section>
+        <section className="archive-section">
           <h2>Питомцы</h2>
           {pets.map((pet) => (
-            <article key={pet.id}>
+            <article className="panel" key={pet.id}>
               <h3>{pet.name}</h3>
               <form className="actions" action={restorePet.bind(null, pet.id)}>
                 <button>Восстановить питомца</button>
@@ -146,10 +146,10 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
         </section>
       )}
       {plans.length > 0 && (
-        <section>
+        <section className="archive-section">
           <h2>Планы и действия</h2>
           {plans.map((plan) => (
-            <article key={plan.id}>
+            <article className="panel" key={plan.id}>
               <h3>{plan.task}</h3>
               <p>{plan.name}</p>
               <form
@@ -167,10 +167,10 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
         </section>
       )}
       {entries.length > 0 && (
-        <section>
+        <section className="archive-section">
           <h2>Дневник здоровья</h2>
           {entries.map((row) => (
-            <article key={row.id}>
+            <article className="panel" key={row.id}>
               <h3>{row.name}</h3>
               <time>
                 {new Date(
